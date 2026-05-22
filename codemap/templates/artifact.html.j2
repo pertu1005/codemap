@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ title }} · CodeMap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;510;590&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<style>
+:root {
+  --bg-canvas: #08090a;
+  --bg-panel: #0f1011;
+  --bg-surface: #15161a;
+  --bg-elevated: #1c1d21;
+  --text-primary: #f7f8f8;
+  --text-secondary: #d0d6e0;
+  --text-tertiary: #8a8f98;
+  --text-quaternary: #62666d;
+  --accent: #7170ff;
+  --accent-hover: #828fff;
+  --accent-bg: #5e6ad2;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --border-subtle: rgba(255,255,255,0.05);
+  --border-standard: rgba(255,255,255,0.08);
+  --surface-translucent: rgba(255,255,255,0.02);
+  --surface-translucent-hover: rgba(255,255,255,0.04);
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: 'cv01', 'ss03';
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+.bg-glow {
+  position: fixed; top: -200px; left: 50%; transform: translateX(-50%);
+  width: 1100px; height: 600px;
+  background: radial-gradient(ellipse at center, rgba(113,112,255,0.12), transparent 60%);
+  pointer-events: none; z-index: 0;
+}
+.wrap {
+  max-width: 1180px; margin: 0 auto; padding: 56px 32px 80px;
+  position: relative; z-index: 1;
+}
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 10px;
+  color: var(--text-tertiary); font-size: 13px; font-weight: 510;
+  letter-spacing: -0.13px; margin-bottom: 22px; text-transform: uppercase;
+}
+.eyebrow .logo { color: var(--accent); font-size: 18px; }
+h1.title {
+  font-size: 44px; font-weight: 510; line-height: 1.1;
+  letter-spacing: -1.0px; margin: 0 0 12px; color: var(--text-primary);
+}
+.subtitle {
+  color: var(--text-tertiary); font-size: 17px; line-height: 1.5;
+  letter-spacing: -0.165px; margin: 0 0 24px; max-width: 880px;
+}
+.meta-row {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 36px;
+}
+.tag {
+  display: inline-flex; align-items: center; padding: 4px 10px;
+  background: var(--surface-translucent);
+  border: 1px solid var(--border-standard); border-radius: 6px;
+  color: var(--text-secondary); font-size: 12px; font-weight: 510;
+  font-family: var(--font-mono);
+}
+.tag.accent {
+  background: rgba(113,112,255,0.1);
+  border-color: rgba(113,112,255,0.4);
+  color: var(--accent);
+}
+.tag.success {
+  background: rgba(16,185,129,0.08);
+  border-color: rgba(16,185,129,0.3);
+  color: var(--success);
+}
+section {
+  margin-bottom: 48px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-standard);
+  border-radius: 14px;
+  padding: 28px 32px;
+}
+h2.section-title {
+  font-size: 22px; font-weight: 510; letter-spacing: -0.5px;
+  margin: 0 0 16px; color: var(--text-primary);
+  display: flex; align-items: center; gap: 10px;
+}
+h2.section-title::before {
+  content: ''; display: inline-block; width: 4px; height: 18px;
+  background: var(--accent); border-radius: 2px;
+}
+.section-desc {
+  color: var(--text-tertiary); font-size: 14px;
+  margin: -8px 0 22px; max-width: 700px;
+}
+/* Article */
+.article h1, .article h2, .article h3 { color: var(--text-primary); font-weight: 510; }
+.article h1 { font-size: 32px; margin-top: 36px; letter-spacing: -0.6px; }
+.article h2 { font-size: 22px; margin-top: 32px; letter-spacing: -0.4px; }
+.article h3 { font-size: 17px; margin-top: 24px; color: var(--text-secondary); }
+.article p { color: var(--text-secondary); margin: 12px 0; }
+.article a.cite {
+  color: var(--accent); text-decoration: none; padding: 1px 6px;
+  border-radius: 4px; background: rgba(113,112,255,0.07);
+  font-family: var(--font-mono); font-size: 0.88em;
+  border: 1px solid rgba(113,112,255,0.18);
+  transition: all 120ms ease;
+}
+.article a.cite:hover {
+  background: rgba(113,112,255,0.18); border-color: var(--accent);
+}
+.article code:not(.cite-missing) {
+  background: var(--bg-surface); border: 1px solid var(--border-standard);
+  padding: 1px 6px; border-radius: 4px;
+  font-family: var(--font-mono); font-size: 0.88em;
+  color: var(--text-secondary);
+}
+.article code.cite-missing {
+  background: var(--surface-translucent);
+  padding: 1px 6px; border-radius: 4px;
+  font-family: var(--font-mono); font-size: 0.88em;
+  color: var(--text-quaternary);
+}
+.article pre {
+  background: var(--bg-surface); border: 1px solid var(--border-standard);
+  padding: 14px 16px; border-radius: 8px; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 13px;
+}
+.article ul { color: var(--text-secondary); padding-left: 22px; }
+.article li { margin: 6px 0; }
+/* Stats grid */
+.stats-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px; margin-bottom: 8px;
+}
+.stat-card {
+  background: var(--surface-translucent);
+  border: 1px solid var(--border-standard);
+  border-radius: 10px; padding: 14px 16px;
+}
+.stat-label {
+  font-size: 11px; font-weight: 510; text-transform: uppercase;
+  letter-spacing: 0.4px; color: var(--text-tertiary); margin-bottom: 6px;
+}
+.stat-value {
+  font-size: 22px; font-weight: 510; color: var(--text-primary);
+  font-family: var(--font-mono); letter-spacing: -0.3px;
+}
+.stat-sub { font-size: 12px; color: var(--text-quaternary); margin-top: 2px; }
+/* Graph */
+.graph-wrap {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-standard);
+  border-radius: 10px;
+  height: 540px;
+  position: relative;
+  overflow: hidden;
+}
+#graph { width: 100%; height: 100%; cursor: grab; }
+#graph:active { cursor: grabbing; }
+.legend {
+  position: absolute; top: 12px; right: 12px;
+  background: rgba(15,16,17,0.92); backdrop-filter: blur(8px);
+  border: 1px solid var(--border-standard); border-radius: 8px;
+  padding: 10px 12px; display: flex; flex-direction: column; gap: 6px;
+  font-size: 12px; max-width: 220px;
+}
+.legend-row { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); }
+.legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+/* Mermaid */
+.flow-card {
+  background: var(--bg-surface); border: 1px solid var(--border-standard);
+  border-radius: 10px; padding: 18px 20px; margin-bottom: 18px;
+}
+.flow-title {
+  font-weight: 510; color: var(--text-primary); margin: 0 0 4px;
+  font-size: 15px;
+}
+.flow-trigger {
+  font-family: var(--font-mono); font-size: 12px;
+  color: var(--accent); margin-bottom: 4px;
+}
+.flow-desc {
+  color: var(--text-tertiary); font-size: 13px; margin-bottom: 14px;
+}
+.mermaid { background: var(--bg-canvas); padding: 16px; border-radius: 8px;
+  border: 1px solid var(--border-subtle); }
+/* Concepts */
+.concepts-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+.concept-card {
+  background: var(--surface-translucent); border: 1px solid var(--border-standard);
+  border-radius: 10px; padding: 16px; transition: all 120ms ease;
+}
+.concept-card:hover {
+  border-color: var(--accent); background: rgba(113,112,255,0.04);
+}
+.concept-name {
+  font-weight: 510; font-size: 15px; color: var(--text-primary);
+  margin: 0 0 4px;
+}
+.concept-importance {
+  display: inline-block; font-size: 10px; font-weight: 510;
+  text-transform: uppercase; letter-spacing: 0.3px;
+  padding: 2px 6px; border-radius: 4px; margin-left: 6px;
+}
+.concept-importance.high { background: rgba(16,185,129,0.12); color: var(--success); }
+.concept-importance.medium { background: rgba(245,158,11,0.12); color: var(--warning); }
+.concept-importance.low { background: var(--surface-translucent); color: var(--text-tertiary); }
+.concept-desc {
+  color: var(--text-tertiary); font-size: 13px; margin: 6px 0 10px;
+  line-height: 1.5;
+}
+.concept-files {
+  display: flex; flex-wrap: wrap; gap: 4px;
+}
+.concept-file {
+  font-family: var(--font-mono); font-size: 11px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-standard);
+  border-radius: 4px; padding: 2px 6px;
+  color: var(--text-secondary); cursor: pointer; text-decoration: none;
+}
+.concept-file:hover { color: var(--accent); border-color: var(--accent); }
+/* Files panel */
+.files-toolbar {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.search {
+  flex: 1; min-width: 200px;
+  background: var(--bg-canvas); color: var(--text-primary);
+  border: 1px solid var(--border-standard); border-radius: 8px;
+  padding: 9px 12px; font: 400 14px var(--font-sans);
+  outline: none; transition: border-color 120ms ease;
+}
+.search:focus { border-color: var(--accent); }
+.search::placeholder { color: var(--text-quaternary); }
+.role-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+.role-pill {
+  background: var(--surface-translucent); border: 1px solid var(--border-standard);
+  color: var(--text-secondary); padding: 6px 11px; border-radius: 6px;
+  cursor: pointer; font: 510 12px var(--font-sans); transition: all 120ms ease;
+  user-select: none;
+}
+.role-pill:hover { background: var(--surface-translucent-hover); color: var(--text-primary); }
+.role-pill.active { border-color: var(--accent); background: rgba(113,112,255,0.1); color: var(--accent); }
+.file-row {
+  background: var(--surface-translucent);
+  border: 1px solid var(--border-standard);
+  border-radius: 10px; padding: 14px 16px; margin-bottom: 8px;
+  transition: all 120ms ease;
+  scroll-margin-top: 80px;
+}
+.file-row:hover { border-color: var(--accent); }
+.file-row:target {
+  border-color: var(--accent);
+  background: rgba(113,112,255,0.05);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.file-row-head {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.file-path {
+  font-family: var(--font-mono); font-size: 13px; font-weight: 510;
+  color: var(--text-primary);
+}
+.file-meta {
+  display: flex; gap: 6px; flex-wrap: wrap;
+}
+.file-tag {
+  font-family: var(--font-mono); font-size: 10.5px;
+  padding: 2px 6px; border-radius: 4px;
+  background: var(--bg-canvas); border: 1px solid var(--border-standard);
+  color: var(--text-tertiary);
+}
+.file-intent {
+  color: var(--text-tertiary); font-size: 13px; margin: 8px 0 0;
+}
+.file-symbols { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px; }
+.file-symbol {
+  font-family: var(--font-mono); font-size: 11px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-standard);
+  border-radius: 4px; padding: 2px 6px; color: var(--text-secondary);
+}
+/* Footer */
+footer {
+  text-align: center; color: var(--text-quaternary);
+  font-size: 12px; padding: 24px 0 0; margin-top: 32px;
+  border-top: 1px solid var(--border-subtle);
+}
+footer .mono { font-family: var(--font-mono); }
+</style>
+</head>
+<body>
+<div class="bg-glow"></div>
+<div class="wrap">
+  <div class="eyebrow"><span class="logo">🗺️</span> CodeMap · Architecture Engine</div>
+  <h1 class="title">{{ topic or title }}</h1>
+  {% if summary %}<p class="subtitle">{{ summary }}</p>{% endif %}
+  <div class="meta-row">
+    {% if architecture_style %}<span class="tag accent">{{ architecture_style }}</span>{% endif %}
+    {% for fw in frameworks %}<span class="tag">{{ fw }}</span>{% endfor %}
+    <span class="tag success">{{ files|length }} files</span>
+    <span class="tag">{{ depth }} mode</span>
+  </div>
+
+  <section>
+    <h2 class="section-title">Overview</h2>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Files Analyzed</div>
+        <div class="stat-value">{{ files|length }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Languages</div>
+        <div class="stat-value">{{ repo_summary.by_language|length if repo_summary.by_language else 0 }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Concepts</div>
+        <div class="stat-value">{{ concepts|length }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Flows</div>
+        <div class="stat-value">{{ flows|length }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Tokens</div>
+        <div class="stat-value">{{ "{:,}".format(total_tokens) }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Elapsed</div>
+        <div class="stat-value">{{ elapsed_seconds }}s</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="section-title">Dependency Graph</h2>
+    <p class="section-desc">Each node is a file. Edges are imports or call references. Drag to rearrange. Click a node to highlight its neighbors.</p>
+    <div class="graph-wrap">
+      <svg id="graph"></svg>
+      <div class="legend" id="legend"></div>
+    </div>
+  </section>
+
+  {% if flows %}
+  <section>
+    <h2 class="section-title">Key Flows</h2>
+    <p class="section-desc">End-to-end execution paths a senior engineer would want to understand first.</p>
+    {% for f in flows %}
+      <div class="flow-card">
+        <p class="flow-title">{{ f.title }}</p>
+        {% if f.trigger %}<div class="flow-trigger">{{ f.trigger }}</div>{% endif %}
+        {% if f.description %}<div class="flow-desc">{{ f.description }}</div>{% endif %}
+        <pre class="mermaid">{{ f.mermaid }}</pre>
+      </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if concepts %}
+  <section>
+    <h2 class="section-title">Domain Concepts</h2>
+    <p class="section-desc">Cohesive concepts grouped from multiple files.</p>
+    <div class="concepts-grid">
+      {% for c in concepts %}
+        <div class="concept-card">
+          <h3 class="concept-name">
+            {{ c.name }}
+            <span class="concept-importance {{ c.importance }}">{{ c.importance }}</span>
+          </h3>
+          <p class="concept-desc">{{ c.description }}</p>
+          <div class="concept-files">
+            {% for f in c.files %}
+              <a class="concept-file" href="#file-{{ f|replace('/','-')|replace('.','-')|replace('_','-') }}">{{ f }}</a>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if article_html %}
+  <section>
+    <h2 class="section-title">Architecture Writeup</h2>
+    <div class="article">{{ article_html|safe }}</div>
+  </section>
+  {% endif %}
+
+  <section>
+    <h2 class="section-title">Files</h2>
+    <div class="files-toolbar">
+      <input class="search" id="search" placeholder="Search files..." />
+      <div class="role-pills" id="role-pills">
+        <span class="role-pill active" data-role="">all</span>
+        {% for role, _ in role_groups.items() %}
+          <span class="role-pill" data-role="{{ role }}">{{ role }}</span>
+        {% endfor %}
+      </div>
+    </div>
+    <div id="files-list">
+      {% for f in files %}
+        <div class="file-row" id="file-{{ f.path|replace('/','-')|replace('.','-')|replace('_','-') }}"
+             data-role="{{ f.role }}" data-path="{{ f.path|lower }}">
+          <div class="file-row-head">
+            <span class="file-path">{{ f.path }}</span>
+            <div class="file-meta">
+              <span class="file-tag">{{ f.language }}</span>
+              <span class="file-tag">{{ f.role }}</span>
+              <span class="file-tag">{{ f.complexity or 'low' }}</span>
+            </div>
+          </div>
+          {% if f.intent %}<p class="file-intent">{{ f.intent }}</p>{% endif %}
+          {% if f.symbols %}
+            <div class="file-symbols">
+              {% for s in f.symbols %}
+                <span class="file-symbol" title="{{ s.kind }}: {{ s.summary or '' }}">{{ s.name }}</span>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <footer>
+    Generated by CodeMap · run <span class="mono">{{ run_id }}</span> · {{ generated_at }}
+    <br>{{ target }}
+  </footer>
+</div>
+
+<script id="graph-data" type="application/json">{{ graph_json|safe }}</script>
+<script>
+const graphData = JSON.parse(document.getElementById('graph-data').textContent || '{"nodes":[],"edges":[]}');
+const palette = ['#7170ff','#10b981','#f59e0b','#ef4444','#06b6d4','#a855f7','#ec4899','#84cc16'];
+
+(function renderGraph(){
+  if (!graphData.nodes || !graphData.nodes.length) {
+    document.getElementById('graph').outerHTML = '<div style="padding:40px;color:#62666d;text-align:center">No graph data.</div>';
+    return;
+  }
+  const svg = d3.select('#graph');
+  const w = svg.node().clientWidth, h = svg.node().clientHeight;
+  const g = svg.append('g');
+  svg.call(d3.zoom().scaleExtent([0.3,3]).on('zoom', e => g.attr('transform', e.transform)));
+
+  const links = (graphData.edges || []).map(e => Object.assign({}, e));
+  const nodes = (graphData.nodes || []).map(n => Object.assign({}, n));
+
+  const sim = d3.forceSimulation(nodes)
+    .force('link', d3.forceLink(links).id(d => d.id).distance(90).strength(0.4))
+    .force('charge', d3.forceManyBody().strength(-260))
+    .force('center', d3.forceCenter(w/2, h/2))
+    .force('collide', d3.forceCollide(28));
+
+  const link = g.append('g').selectAll('line').data(links).join('line')
+    .attr('stroke', d => d.kind === 'call' ? '#7170ff' : '#62666d')
+    .attr('stroke-opacity', 0.5)
+    .attr('stroke-width', d => 1 + (d.weight || 1) * 0.4);
+
+  const node = g.append('g').selectAll('g').data(nodes).join('g')
+    .style('cursor','pointer')
+    .call(d3.drag()
+      .on('start', (e,d) => { if(!e.active) sim.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; })
+      .on('drag', (e,d) => { d.fx = e.x; d.fy = e.y; })
+      .on('end', (e,d) => { if(!e.active) sim.alphaTarget(0); d.fx = null; d.fy = null; }));
+
+  node.append('circle')
+    .attr('r', d => 6 + Math.min((d.weight||1)*2, 8))
+    .attr('fill', d => palette[(d.group||1) % palette.length])
+    .attr('stroke', '#08090a').attr('stroke-width', 1.5);
+
+  node.append('text')
+    .text(d => d.label || (d.id||'').split('/').pop())
+    .attr('x', 12).attr('y', 4)
+    .attr('fill', '#d0d6e0').attr('font-size', '11px')
+    .attr('font-family', 'JetBrains Mono, monospace')
+    .attr('pointer-events', 'none');
+
+  node.append('title').text(d => d.id);
+
+  node.on('click', (_, d) => {
+    const sel = new Set([d.id]);
+    links.forEach(l => {
+      if ((l.source.id||l.source) === d.id) sel.add(l.target.id||l.target);
+      if ((l.target.id||l.target) === d.id) sel.add(l.source.id||l.source);
+    });
+    node.style('opacity', x => sel.has(x.id) ? 1 : 0.18);
+    link.style('opacity', l => sel.has(l.source.id||l.source) && sel.has(l.target.id||l.target) ? 1 : 0.04);
+    const slug = 'file-' + d.id.replace(/[^a-zA-Z0-9]+/g,'-');
+    const target = document.getElementById(slug);
+    if (target) target.scrollIntoView({behavior:'smooth', block:'center'});
+  });
+  svg.on('click', e => {
+    if (e.target.tagName === 'svg') {
+      node.style('opacity', 1);
+      link.style('opacity', 0.5);
+    }
+  });
+
+  sim.on('tick', () => {
+    link
+      .attr('x1', d => d.source.x).attr('y1', d => d.source.y)
+      .attr('x2', d => d.target.x).attr('y2', d => d.target.y);
+    node.attr('transform', d => `translate(${d.x},${d.y})`);
+  });
+
+  // Legend
+  const groups = {};
+  nodes.forEach(n => { if (n.role && !(n.role in groups)) groups[n.role] = n.group; });
+  const legendEl = document.getElementById('legend');
+  Object.entries(groups).forEach(([role, group]) => {
+    const row = document.createElement('div');
+    row.className = 'legend-row';
+    row.innerHTML = `<span class="legend-dot" style="background:${palette[(group||1) % palette.length]}"></span>${role}`;
+    legendEl.appendChild(row);
+  });
+})();
+
+// Files filter / search
+(function filesFilter(){
+  const search = document.getElementById('search');
+  const list = document.getElementById('files-list');
+  const pills = document.querySelectorAll('#role-pills .role-pill');
+  let activeRole = '';
+  function apply() {
+    const q = search.value.trim().toLowerCase();
+    list.querySelectorAll('.file-row').forEach(row => {
+      const path = row.getAttribute('data-path');
+      const role = row.getAttribute('data-role');
+      const passQ = !q || path.includes(q);
+      const passR = !activeRole || role === activeRole;
+      row.style.display = (passQ && passR) ? '' : 'none';
+    });
+  }
+  search.addEventListener('input', apply);
+  pills.forEach(p => p.addEventListener('click', () => {
+    pills.forEach(x => x.classList.remove('active'));
+    p.classList.add('active');
+    activeRole = p.getAttribute('data-role') || '';
+    apply();
+  }));
+})();
+
+mermaid.initialize({
+  startOnLoad: true,
+  theme: 'dark',
+  themeVariables: {
+    primaryColor: '#1c1d21',
+    primaryTextColor: '#f7f8f8',
+    primaryBorderColor: '#7170ff',
+    lineColor: '#62666d',
+    background: '#08090a',
+  },
+});
+</script>
+</body>
+</html>

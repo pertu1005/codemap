@@ -1,0 +1,29 @@
+[project]
+name = "codemap"
+version = "0.1.0"
+description = "Multi-Agent Codebase Architecture Engine — turn any repo into an interactive HTML architecture map"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "openai>=1.54.0",
+    "pydantic>=2.9.2",
+    "pydantic-settings>=2.6.1",
+    "httpx>=0.27.2",
+    "typer>=0.12.5",
+    "rich>=13.9.4",
+    "jinja2>=3.1.4",
+    "python-dotenv>=1.0.1",
+]
+
+[project.scripts]
+codemap = "codemap.cli:main"
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["codemap*"]
